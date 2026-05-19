@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TriageNet — Clinical Decision Support</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f0f5fb;--white:#fff;
+      --b950:#050f2d;--b900:#0c1e4a;--b800:#0f2a6b;
+      --b700:#1d4ed8;--b600:#2563eb;--b500:#3b82f6;
+      --b400:#60a5fa;--b300:#93c5fd;--b100:#dbeafe;--b50:#eff6ff;
+      --c:#06b6d4;--cl:#cffafe;
+      --g:#16a34a;--gl:#dcfce7;
+      --text:#0f172a;--text2:#334155;--text3:#64748b;
+      --border:#e2e8f0;--border2:#cbd5e1;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    html{scroll-behavior:smooth;font-size:15px}
+    body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);
+         overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+    /* NAVBAR */
+    .nav{position:fixed;top:0;left:0;right:0;z-index:200;
+         background:rgba(255,255,255,.93);backdrop-filter:blur(20px);
+         border-bottom:1px solid rgba(226,232,240,.8);
+         padding:0 2.5rem;height:62px;
+         display:flex;align-items:center;justify-content:space-between;
+         transition:box-shadow .3s}
+    .nav.scrolled{box-shadow:0 4px 20px rgba(15,23,42,.08)}
+    .logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+    .logo-mark{width:35px;height:35px;border-radius:9px;
+               background:linear-gradient(135deg,var(--b600),var(--c));
+               display:flex;align-items:center;justify-content:center;
+               box-shadow:0 2px 10px rgba(37,99,235,.3)}
+    .logo-mark svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+    .logo-name{font-size:1.05rem;font-weight:700;color:var(--text);letter-spacing:-.02em}
+    .logo-tag{font-size:.55rem;color:var(--text3);text-transform:uppercase;letter-spacing:.1em}
+    .nav-right{display:flex;align-items:center;gap:.4rem}
+    .nl{text-decoration:none;font-size:.84rem;font-weight:500;color:var(--text2);
+        padding:.4rem .85rem;border-radius:8px;transition:all .2s}
+    .nl:hover{background:var(--b50);color:var(--b600)}
+    .ncta{background:var(--b600);color:#fff;padding:.48rem 1.25rem;border-radius:9px;
+          font-size:.84rem;font-weight:600;text-decoration:none;transition:all .2s;
+          box-shadow:0 2px 8px rgba(37,99,235,.28)}
+    .ncta:hover{background:var(--b700);transform:translateY(-1px);box-shadow:0 4px 16px rgba(37,99,235,.4)}
+
+    /* HERO */
+    .hero{min-height:100vh;position:relative;display:flex;align-items:center;overflow:hidden;
+          background:linear-gradient(160deg,#f0f5fb 0%,#e8f1fc 40%,#dbeafe 100%)}
+    #hc{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    .hero-inner{position:relative;z-index:2;max-width:1180px;margin:0 auto;
+                padding:7rem 2.5rem 4rem;display:grid;
+                grid-template-columns:1fr 1fr;gap:3rem;align-items:center}
+    @media(max-width:900px){.hero-inner{grid-template-columns:1fr}.hero-right{display:none}}
+
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;
+             background:#fff;border:1px solid var(--border);border-radius:40px;
+             padding:.3rem .95rem;font-size:.68rem;font-weight:600;
+             text-transform:uppercase;letter-spacing:.1em;color:var(--b700);
+             margin-bottom:1.4rem;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+    .ldot{width:7px;height:7px;border-radius:50%;background:var(--g);display:inline-block;
+          animation:lp 2s infinite}
+    @keyframes lp{0%,100%{box-shadow:0 0 0 0 rgba(22,163,74,.5)}50%{box-shadow:0 0 0 5px rgba(22,163,74,0)}}
+
+    h1{font-family:'Playfair Display',serif;font-size:clamp(2.3rem,4vw,3.4rem);
+       font-weight:700;line-height:1.13;color:var(--b950);
+       letter-spacing:-.02em;margin-bottom:1.2rem}
+    h1 em{color:var(--b600);font-style:italic}
+    .hero-desc{font-size:1rem;color:var(--text2);line-height:1.78;
+               margin-bottom:2rem;max-width:460px}
+    .hero-btns{display:flex;gap:.85rem;flex-wrap:wrap}
+    .btn-hp{background:var(--b600);color:#fff;padding:.85rem 2rem;border-radius:11px;
+            font-size:.93rem;font-weight:600;text-decoration:none;
+            display:inline-flex;align-items:center;gap:7px;transition:all .25s;
+            box-shadow:0 4px 14px rgba(37,99,235,.28)}
+    .btn-hp:hover{background:var(--b700);transform:translateY(-2px);box-shadow:0 8px 24px rgba(37,99,235,.4)}
+    .btn-hg{background:#fff;color:var(--text2);padding:.85rem 2rem;border-radius:11px;
+            font-size:.93rem;font-weight:500;border:1.5px solid var(--border2);
+            text-decoration:none;display:inline-flex;align-items:center;gap:7px;
+            transition:all .25s;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+    .btn-hg:hover{border-color:var(--b400);color:var(--b700);transform:translateY(-1px)}
+
+    .trust{display:flex;align-items:center;gap:1.25rem;margin-top:1.75rem;flex-wrap:wrap}
+    .ti{display:flex;align-items:center;gap:5px;font-size:.79rem;color:var(--text3);font-weight:500}
+    .ti svg{width:14px;height:14px;stroke:var(--g);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+
+    /* FLOATING CARDS */
+    .hero-right{position:relative;height:440px}
+    .card-wrap{position:absolute;inset:0;perspective:1000px}
+    .fc{position:absolute;background:#fff;border:1px solid var(--border);
+        border-radius:16px;padding:1.4rem;
+        box-shadow:0 12px 40px rgba(15,23,42,.12);
+        transition:box-shadow .4s;will-change:transform}
+    .fc:hover{box-shadow:0 20px 50px rgba(15,23,42,.18)}
+    .fc-main{width:290px;top:18px;left:50%;
+             transform:translateX(-50%) rotateY(-7deg) rotateX(3deg);
+             animation:fm 6s ease-in-out infinite}
+    .fc-s1{width:200px;top:95px;left:3%;
+           transform:rotateY(9deg) rotateX(-2deg) scale(.91);
+           animation:fs1 6s ease-in-out infinite .7s}
+    .fc-s2{width:200px;top:155px;right:3%;
+           transform:rotateY(-9deg) rotateX(2deg) scale(.91);
+           animation:fs2 6s ease-in-out infinite 1.4s}
+    @keyframes fm{0%,100%{transform:translateX(-50%) rotateY(-7deg) rotateX(3deg) translateY(0)}
+                  50%{transform:translateX(-50%) rotateY(-7deg) rotateX(3deg) translateY(-10px)}}
+    @keyframes fs1{0%,100%{transform:rotateY(9deg) rotateX(-2deg) scale(.91) translateY(0)}
+                   50%{transform:rotateY(9deg) rotateX(-2deg) scale(.91) translateY(-7px)}}
+    @keyframes fs2{0%,100%{transform:rotateY(-9deg) rotateX(2deg) scale(.91) translateY(0)}
+                   50%{transform:rotateY(-9deg) rotateX(2deg) scale(.91) translateY(-7px)}}
+    .fc-lbl{font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);margin-bottom:.65rem}
+    .fc-name{font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:.2rem}
+    .fc-sub{font-size:.75rem;color:var(--text3);margin-bottom:.9rem}
+    .vg{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-bottom:.9rem}
+    .vc{background:var(--b50);border:1px solid var(--b100);border-radius:8px;padding:.42rem .6rem}
+    .vc-v{font-family:'IBM Plex Mono',monospace;font-size:.88rem;font-weight:500;color:var(--b700)}
+    .vc-l{font-size:.56rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-top:1px}
+    .tchip{display:inline-flex;align-items:center;gap:5px;padding:.3rem .8rem;
+           border-radius:40px;font-size:.73rem;font-weight:700;letter-spacing:.04em}
+    .tc-g{background:var(--gl);color:var(--g)}
+    .tc-o{background:#ffedd5;color:#ea580c}
+    .tc-r{background:#fee2e2;color:#dc2626}
+    .cbar-wrap{background:var(--b50);border-radius:7px;padding:.55rem .7rem;margin-top:.7rem}
+    .cbar-lbl{font-size:.58rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text3);margin-bottom:.3rem}
+    .cbar{height:5px;background:rgba(15,23,42,.08);border-radius:5px;overflow:hidden}
+    .cbar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--b500),var(--c))}
+
+    /* STATS BAND */
+    .stats-band{background:var(--b900);padding:2.75rem 2.5rem}
+    .stats-inner{max-width:1180px;margin:0 auto;display:grid;
+                 grid-template-columns:repeat(4,1fr);gap:1.5rem}
+    @media(max-width:768px){.stats-inner{grid-template-columns:repeat(2,1fr)}}
+    .si{text-align:center}
+    .si-num{font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:700;color:#fff;line-height:1}
+    .si-lbl{font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;
+            color:rgba(255,255,255,.42);margin-top:.35rem}
+
+    /* FEATURES */
+    .section{padding:5rem 2.5rem}
+    .sec-inner{max-width:1180px;margin:0 auto}
+    .sec-hdr{text-align:center;margin-bottom:3rem}
+    .sec-eye{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.15em;
+             color:var(--b600);margin-bottom:.7rem}
+    .sec-title{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,3vw,2.5rem);
+               font-weight:700;color:var(--b950);line-height:1.2;letter-spacing:-.02em;margin-bottom:.7rem}
+    .sec-sub{font-size:.95rem;color:var(--text3);max-width:500px;margin:0 auto;line-height:1.72}
+
+    .feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.35rem}
+    @media(max-width:900px){.feat-grid{grid-template-columns:1fr}}
+    .feat-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:1.9rem;
+               transition:all .3s;position:relative;overflow:hidden;cursor:default}
+    .feat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+                       background:linear-gradient(90deg,var(--b500),var(--c));
+                       transform:scaleX(0);transform-origin:left;transition:transform .4s}
+    .feat-card:hover{transform:translateY(-5px);box-shadow:0 18px 44px rgba(15,23,42,.11);border-color:var(--b100)}
+    .feat-card:hover::before{transform:scaleX(1)}
+    .feat-ico{width:46px;height:46px;border-radius:11px;background:var(--b50);
+              display:flex;align-items:center;justify-content:center;margin-bottom:1.1rem;transition:background .3s}
+    .feat-card:hover .feat-ico{background:var(--b600)}
+    .feat-ico svg{width:21px;height:21px;stroke:var(--b600);fill:none;stroke-width:1.8;
+                  stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+    .feat-card:hover .feat-ico svg{stroke:#fff}
+    .feat-title{font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:.45rem}
+    .feat-desc{font-size:.85rem;color:var(--text3);line-height:1.7}
+    .feat-tag{display:inline-block;margin-top:.8rem;font-size:.65rem;font-weight:600;
+              text-transform:uppercase;letter-spacing:.08em;color:var(--b600);
+              background:var(--b50);border:1px solid var(--b100);border-radius:4px;padding:.12rem .55rem}
+
+    /* HOW IT WORKS */
+    .how{background:linear-gradient(160deg,#fff 0%,var(--b50) 100%);padding:5rem 2.5rem}
+    .how-inner{max-width:1180px;margin:0 auto;display:grid;
+               grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+    @media(max-width:900px){.how-inner{grid-template-columns:1fr}}
+    .steps{display:flex;flex-direction:column;gap:1.35rem}
+    .step{display:flex;gap:1.1rem;align-items:flex-start}
+    .step-n{width:34px;height:34px;border-radius:50%;background:var(--b600);color:#fff;
+            font-size:.82rem;font-weight:700;display:flex;align-items:center;justify-content:center;
+            flex-shrink:0;box-shadow:0 4px 12px rgba(37,99,235,.3)}
+    .step-c h4{font-size:.92rem;font-weight:700;color:var(--text);margin-bottom:.25rem}
+    .step-c p{font-size:.83rem;color:var(--text3);line-height:1.65}
+
+    .arch-card{background:#fff;border:1px solid var(--border);border-radius:16px;
+               padding:1.9rem;box-shadow:0 8px 28px rgba(15,23,42,.07)}
+    .arch-lbl{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
+              color:var(--text3);margin-bottom:1.1rem}
+    .arch-row{margin-bottom:.8rem}
+    .arch-box{background:var(--b50);border:1px solid var(--b100);border-radius:9px;
+              padding:.58rem 1rem}
+    .arch-box-accent{background:linear-gradient(135deg,var(--b600),var(--c))!important;border-color:transparent!important}
+    .arch-box-name{font-size:.78rem;font-weight:700;color:var(--b700)}
+    .arch-box-accent .arch-box-name{color:#fff!important}
+    .arch-box-sub{font-size:.63rem;color:var(--text3);font-family:'IBM Plex Mono',monospace;margin-top:2px}
+    .arch-box-accent .arch-box-sub{color:rgba(255,255,255,.72)!important}
+    .arch-arrow{text-align:center;color:var(--s400);font-size:.9rem;margin:.25rem 0}
+    .class-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin-top:1.1rem}
+    .cls-box{border-radius:7px;padding:.5rem .7rem;border:1px solid}
+    .cls-g{background:var(--gl);border-color:#bbf7d0}
+    .cls-y{background:#fefce8;border-color:#fde68a}
+    .cls-o{background:#fff7ed;border-color:#fed7aa}
+    .cls-r{background:#fef2f2;border-color:#fecaca}
+    .cls-n{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.12rem}
+    .cls-g .cls-n{color:#166534} .cls-y .cls-n{color:#854d0e}
+    .cls-o .cls-n{color:#7c2d12} .cls-r .cls-n{color:var(--r700)}
+    .cls-v{font-size:.78rem;font-weight:600}
+    .cls-g .cls-v{color:var(--g)} .cls-y .cls-v{color:var(--a600,#ca8a04)}
+    .cls-o .cls-v{color:var(--o600,#ea580c)} .cls-r .cls-v{color:var(--r600,#dc2626)}
+
+    /* CTA */
+    .cta{background:linear-gradient(135deg,var(--b900),var(--b800));
+         padding:5rem 2.5rem;text-align:center;position:relative;overflow:hidden}
+    .cta::before{content:'';position:absolute;inset:0;
+                 background-image:radial-gradient(rgba(96,165,250,.1) 1px,transparent 1px);
+                 background-size:26px 26px}
+    .cta-inner{position:relative;z-index:2;max-width:600px;margin:0 auto}
+    .cta h2{font-family:'Playfair Display',serif;font-size:clamp(1.9rem,4vw,2.7rem);
+            font-weight:700;color:#fff;margin-bottom:.8rem;line-height:1.2}
+    .cta p{font-size:.97rem;color:rgba(255,255,255,.6);margin-bottom:1.85rem;line-height:1.72}
+    .cta-btns{display:flex;gap:.9rem;justify-content:center;flex-wrap:wrap}
+    .cta-btn1{background:#fff;color:var(--b700);padding:.9rem 2.1rem;border-radius:11px;
+              font-size:.93rem;font-weight:700;text-decoration:none;
+              display:inline-flex;align-items:center;gap:7px;transition:all .25s;
+              box-shadow:0 4px 14px rgba(0,0,0,.18)}
+    .cta-btn1:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.26)}
+    .cta-btn2{background:transparent;color:rgba(255,255,255,.85);border:1.5px solid rgba(255,255,255,.32);
+              padding:.9rem 2.1rem;border-radius:11px;font-size:.93rem;font-weight:500;
+              text-decoration:none;display:inline-flex;align-items:center;gap:7px;transition:all .25s}
+    .cta-btn2:hover{border-color:#fff;color:#fff;background:rgba(255,255,255,.06)}
+
+    /* Footer */
+    .footer{background:var(--b950);padding:1.4rem 2.5rem;text-align:center}
+    .footer p{font-size:.72rem;color:rgba(255,255,255,.34);letter-spacing:.02em;line-height:1.9}
+    .footer strong{color:rgba(255,255,255,.65)}
+
+    /* Reveal */
+    .reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+    .reveal.vis{opacity:1;transform:none}
+    .d1{transition-delay:.07s}.d2{transition-delay:.14s}.d3{transition-delay:.21s}
+
+    svg.ic{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;
+           stroke-linecap:round;stroke-linejoin:round;display:inline-block;vertical-align:middle}
+  </style>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <a href="/" class="logo">
+    <div class="logo-mark"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+    <div><div class="logo-name">TriageNet</div><div class="logo-tag">Medical AI Platform</div></div>
+  </a>
+  <div class="nav-right">
+    <a href="#features" class="nl">Features</a>
+    <a href="#how" class="nl">How It Works</a>
+    <a href="/dashboard" class="nl">Dashboard</a>
+    <a href="/assess" class="ncta">Launch Assessment</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <canvas id="hc"></canvas>
+  <div class="hero-inner">
+    <div>
+      <div class="eyebrow"><span class="ldot"></span> AI-Powered Clinical Triage</div>
+      <h1>Faster, Smarter<br><em>Triage Decisions</em><br>for Clinicians</h1>
+      <p class="hero-desc">
+        TriageNet uses a trained multilayer neural network to classify patient presentations
+        into four priority levels instantly — giving doctors and nurses a data-backed
+        decision support tool in seconds.
+      </p>
+      <div class="hero-btns">
+        <a href="/assess" class="btn-hp">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          Begin Assessment
+        </a>
+        <a href="/dashboard" class="btn-hg">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          View Dashboard
+        </a>
+      </div>
+      <div class="trust">
+        <div class="ti"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> 94.9% Test Accuracy</div>
+        <div class="ti"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> Pure NumPy Forward Pass</div>
+        <div class="ti"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg> OTC Medicine Suggestions</div>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="card-wrap">
+        <!-- Main card -->
+        <div class="fc fc-main">
+          <div class="fc-lbl">Clinical Assessment</div>
+          <div class="fc-name">Ashan Fernando</div>
+          <div class="fc-sub">Male · 52 yrs · Dr. Perera</div>
+          <div class="vg">
+            <div class="vc"><div class="vc-v">118</div><div class="vc-l">HR bpm</div></div>
+            <div class="vc"><div class="vc-v">88%</div><div class="vc-l">SpO₂</div></div>
+            <div class="vc"><div class="vc-v">38.9</div><div class="vc-l">Temp °C</div></div>
+            <div class="vc"><div class="vc-v">145</div><div class="vc-l">SBP mmHg</div></div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span class="tchip tc-o">!! Urgent</span>
+            <span style="font-size:.7rem;color:#64748b;font-family:'IBM Plex Mono',monospace">87.3% conf.</span>
+          </div>
+          <div class="cbar-wrap">
+            <div class="cbar-lbl">Model Confidence</div>
+            <div class="cbar"><div class="cbar-fill" style="width:87.3%"></div></div>
+          </div>
+        </div>
+        <!-- Side 1 -->
+        <div class="fc fc-s1">
+          <div class="fc-lbl">Quick Triage</div>
+          <div class="fc-name">Priya Mendis</div>
+          <div class="fc-sub">Female · 28 yrs</div>
+          <div class="vc" style="margin:.65rem 0"><div class="vc-v">36.7°C &nbsp;HR 74</div><div class="vc-l">Temp · Heart Rate</div></div>
+          <span class="tchip tc-g">✓ Non-Urgent</span>
+        </div>
+        <!-- Side 2 -->
+        <div class="fc fc-s2">
+          <div class="fc-lbl">Critical Alert</div>
+          <div class="fc-name">Roshan Silva</div>
+          <div class="fc-sub">Male · 71 yrs</div>
+          <div class="vc" style="margin:.65rem 0"><div class="vc-v">SpO₂ 82%</div><div class="vc-l">Critical Hypoxia</div></div>
+          <span class="tchip tc-r">!!! Immediate</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="stats-band">
+  <div class="stats-inner">
+    <div class="si reveal"><div class="si-num" data-t="94.9">0</div><div class="si-lbl">Model Accuracy %</div></div>
+    <div class="si reveal d1"><div class="si-num" data-t="18000">0</div><div class="si-lbl">Training Records</div></div>
+    <div class="si reveal d2"><div class="si-num" data-t="4">0</div><div class="si-lbl">Triage Classes</div></div>
+    <div class="si reveal d3"><div class="si-num" data-t="8">0</div><div class="si-lbl">Clinical Features</div></div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="sec-inner">
+    <div class="sec-hdr">
+      <div class="sec-eye">Platform Capabilities</div>
+      <h2 class="sec-title">Built for clinical environments</h2>
+      <p class="sec-sub">Every feature designed around real emergency and general medicine workflows.</p>
+    </div>
+    <div class="feat-grid">
+      <div class="feat-card reveal">
+        <div class="feat-ico"><svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+        <div class="feat-title">Real-Time Neural Triage</div>
+        <div class="feat-desc">Enter 8 clinical vitals and receive an instant 4-class triage priority with softmax confidence scores in under a second.</div>
+        <span class="feat-tag">MLP Forward Pass</span>
+      </div>
+      <div class="feat-card reveal d1">
+        <div class="feat-ico"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+        <div class="feat-title">Home Medicine Suggestions</div>
+        <div class="feat-desc">For non-critical patients, OTC medication recommendations with dosing and contraindication guidance based on actual vital sign profiles.</div>
+        <span class="feat-tag">Rule-Based Engine</span>
+      </div>
+      <div class="feat-card reveal d2">
+        <div class="feat-ico"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <div class="feat-title">Full Assessment History</div>
+        <div class="feat-desc">Every assessment is stored with full vitals, softmax probabilities, and recommendations — searchable, reviewable, and permanently logged.</div>
+        <span class="feat-tag">SQLite · Persistent</span>
+      </div>
+      <div class="feat-card reveal">
+        <div class="feat-ico"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+        <div class="feat-title">Colour-Coded Priority Alerts</div>
+        <div class="feat-desc">Critical and urgent cases are visually escalated with animated colour indicators. Green through red — no ambiguity for busy clinical teams.</div>
+        <span class="feat-tag">4-Level Triage</span>
+      </div>
+      <div class="feat-card reveal d1">
+        <div class="feat-ico"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+        <div class="feat-title">Transparent Probability Output</div>
+        <div class="feat-desc">Full softmax probabilities displayed for all four classes with animated bars — giving clinicians complete model transparency for every decision.</div>
+        <span class="feat-tag">Explainable AI</span>
+      </div>
+      <div class="feat-card reveal d2">
+        <div class="feat-ico"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+        <div class="feat-title">NumPy Neural Engine</div>
+        <div class="feat-desc">Forward pass from scratch: Layer_Dense → ReLU → Softmax. No black boxes — every computation is traceable and auditable.</div>
+        <span class="feat-tag">8→32→16→4 MLP</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="how" id="how">
+  <div class="how-inner">
+    <div>
+      <div class="sec-eye" style="margin-bottom:.6rem">Clinical Workflow</div>
+      <h2 class="sec-title" style="text-align:left;margin-bottom:.7rem">How the assessment works</h2>
+      <p style="font-size:.9rem;color:var(--text3);margin-bottom:2rem;line-height:1.7">From vitals entry to triage decision in under 3 seconds.</p>
+      <div class="steps">
+        <div class="step reveal"><div class="step-n">1</div><div class="step-c"><h4>Enter Patient Vitals</h4><p>Clinician inputs 8 features: age, heart rate, systolic BP, SpO₂, temperature, pain score, chronic disease count, and prior ER visits.</p></div></div>
+        <div class="step reveal d1"><div class="step-n">2</div><div class="step-c"><h4>Min-Max Normalisation</h4><p>Features are normalised using training-set min/max statistics before passing to the network — ensuring stable activations.</p></div></div>
+        <div class="step reveal d2"><div class="step-n">3</div><div class="step-c"><h4>Neural Network Forward Pass</h4><p>Pure NumPy computes two hidden layers with ReLU and a softmax output layer — producing class probabilities in milliseconds.</p></div></div>
+        <div class="step reveal"><div class="step-n">4</div><div class="step-c"><h4>Output + Recommendations</h4><p>The argmax class determines triage priority. Non-critical cases trigger the medication suggestion engine with dosing guidance.</p></div></div>
+      </div>
+    </div>
+    <div class="arch-card reveal d1">
+      <div class="arch-lbl">Network Architecture — 8 → 32 → 16 → 4</div>
+      <div class="arch-row"><div class="arch-box"><div class="arch-box-name">Input Layer</div><div class="arch-box-sub">8 features · min-max normalised</div></div></div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-row"><div class="arch-box"><div class="arch-box-name">Dense Layer 1</div><div class="arch-box-sub">32 neurons · ReLU activation</div></div></div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-row"><div class="arch-box"><div class="arch-box-name">Dense Layer 2</div><div class="arch-box-sub">16 neurons · ReLU activation</div></div></div>
+      <div class="arch-arrow">↓</div>
+      <div class="arch-row"><div class="arch-box arch-box-accent"><div class="arch-box-name">Output Layer</div><div class="arch-box-sub">4 neurons · Softmax · triage classes</div></div></div>
+      <div class="class-grid">
+        <div class="cls-box cls-g"><div class="cls-n">Class 0</div><div class="cls-v">Non-Urgent</div></div>
+        <div class="cls-box cls-y"><div class="cls-n">Class 1</div><div class="cls-v">Less Urgent</div></div>
+        <div class="cls-box cls-o"><div class="cls-n">Class 2</div><div class="cls-v">Urgent</div></div>
+        <div class="cls-box cls-r"><div class="cls-n">Class 3</div><div class="cls-v">Immediate</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta">
+  <div class="cta-inner">
+    <h2>Ready to run your first assessment?</h2>
+    <p>Enter patient vitals and receive an AI-backed triage recommendation in seconds. Designed for emergency and general medicine clinicians.</p>
+    <div class="cta-btns">
+      <a href="/assess" class="cta-btn1">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        Start Assessment
+      </a>
+      <a href="/dashboard" class="cta-btn2">View Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <p><strong>TriageNet</strong> — AI-Assisted Clinical Decision Support &nbsp;|&nbsp; Authorised clinical personnel only<br>
+  Results do not replace the judgment of a qualified healthcare professional. Always consult a senior clinician.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* Three.js subtle background */
+(function(){
+  var canvas=document.getElementById('hc');
+  var R=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true});
+  R.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  R.setClearColor(0,0);
+  var S=new THREE.Scene(),C=new THREE.PerspectiveCamera(55,1,.1,100);
+  C.position.z=18;
+  function resize(){
+    var h=document.querySelector('.hero');
+    R.setSize(h.offsetWidth,h.offsetHeight);
+    C.aspect=h.offsetWidth/h.offsetHeight;C.updateProjectionMatrix();
+  }
+  resize();window.addEventListener('resize',resize);
+
+  // Particles
+  var N=220,pos=new Float32Array(N*3);
+  for(var i=0;i<N*3;i++)pos[i]=(Math.random()-.5)*44;
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  S.add(new THREE.Points(geo,new THREE.PointsMaterial({color:0x93c5fd,size:.1,transparent:true,opacity:.55})));
+
+  // Neural network nodes
+  var ng=new THREE.SphereGeometry(.14,10,10);
+  function mn(x,y,z,col){
+    var m=new THREE.Mesh(ng,new THREE.MeshPhongMaterial({color:col,emissive:col,emissiveIntensity:.18,transparent:true,opacity:.42}));
+    m.position.set(x,y,z);S.add(m);return m;
+  }
+  var layers=[{x:-4.5,n:4,c:0x60a5fa},{x:-1.5,n:6,c:0x3b82f6},{x:1.5,n:5,c:0x2563eb},{x:4.5,n:3,c:0x06b6d4}];
+  var allN=[];
+  layers.forEach(function(l){
+    var ns=[];
+    for(var i=0;i<l.n;i++){
+      var y=((i/(l.n-1||1))-.5)*(l.n*1.05);
+      ns.push(mn(l.x,y,-5,l.c));
+    }
+    allN.push(ns);
+  });
+  for(var li=0;li<allN.length-1;li++){
+    allN[li].forEach(function(fn){
+      allN[li+1].forEach(function(tn){
+        if(Math.random()>.3){
+          var lg=new THREE.BufferGeometry().setFromPoints([fn.position.clone(),tn.position.clone()]);
+          S.add(new THREE.Line(lg,new THREE.LineBasicMaterial({color:0xbfdbfe,transparent:true,opacity:.15})));
+        }
+      });
+    });
+  }
+  S.add(new THREE.AmbientLight(0xffffff,.9));
+
+  var mx={x:0,y:0};
+  document.addEventListener('mousemove',function(e){
+    mx.x=(e.clientX/innerWidth-.5)*.35;mx.y=(e.clientY/innerHeight-.5)*.18;
+  });
+
+  var t=0;
+  (function loop(){
+    requestAnimationFrame(loop);t+=.005;
+    S.rotation.y+=(mx.x-S.rotation.y)*.04;
+    S.rotation.x+=(-mx.y-S.rotation.x)*.04;
+    S.rotation.y+=.003;
+    allN.forEach(function(layer,li){
+      layer.forEach(function(node,ni){
+        node.material.emissiveIntensity=.12+Math.sin(t*1.5+li+ni)*.07;
+      });
+    });
+    var pa=geo.attributes.position.array;
+    for(var i=1;i<N*3;i+=3)pa[i]+=Math.sin(t+pa[i-1]*.2)*.003;
+    geo.attributes.position.needsUpdate=true;
+    R.render(S,C);
+  })();
+})();
+
+/* Scroll nav */
+window.addEventListener('scroll',function(){
+  document.getElementById('nav').classList.toggle('scrolled',scrollY>40);
+});
+
+/* Counter */
+function counter(el,target){
+  var start=0,dur=1800,t0=null;
+  (function step(now){
+    if(!t0)t0=now;
+    var p=Math.min((now-t0)/dur,1);
+    var v=p*target;
+    el.textContent=target>=100?Math.floor(v).toLocaleString():v.toFixed(target<10?0:1);
+    if(p<1)requestAnimationFrame(step);
+  })(performance.now());
+}
+
+/* Reveal + counter */
+var seen=new Set();
+var obs=new IntersectionObserver(function(entries){
+  entries.forEach(function(e){
+    if(!e.isIntersecting)return;
+    e.target.classList.add('vis');
+    var n=e.target.querySelector('[data-t]');
+    if(n&&!seen.has(n)){seen.add(n);counter(n,parseFloat(n.dataset.t));}
+  });
+},{threshold:.15});
+document.querySelectorAll('.reveal').forEach(function(el){obs.observe(el);});
+</script>
+</body>
+</html>

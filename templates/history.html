@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block head %}
+<style>
+.ph{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;letter-spacing:-.02em}
+.ps{font-size:.84rem;color:var(--text3);margin-top:.2rem}
+.shdr{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1rem;margin-bottom:2rem}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:.85rem;margin-bottom:1.75rem}
+.st{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+    padding:1rem 1.2rem;box-shadow:var(--sh);border-top:3px solid var(--b500);transition:all .2s}
+.st:hover{transform:translateY(-2px);box-shadow:var(--shm)}
+.st:nth-child(2){border-top-color:var(--r600)}
+.st:nth-child(3){border-top-color:var(--o600)}
+.st:nth-child(4){border-top-color:var(--g600)}
+.sn{font-family:'IBM Plex Mono',monospace;font-size:1.85rem;font-weight:500;color:var(--text);line-height:1}
+.sl{font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--text3);margin-top:.3rem}
+.tc{overflow:hidden}
+.ts{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.83rem;min-width:780px}
+thead th{padding:.78rem 1rem;background:var(--surface2);text-align:left;font-size:.6rem;
+         font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--text3);
+         border-bottom:1px solid var(--border);white-space:nowrap}
+tbody td{padding:.8rem 1rem;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--b50)}
+.tn{font-weight:600;color:var(--text)}
+.tm{font-family:'IBM Plex Mono',monospace;font-size:.76rem}
+.tc2{font-family:'IBM Plex Mono',monospace;font-size:.76rem;color:var(--b600);font-weight:600}
+.vl{font-size:.75rem;font-weight:600;color:var(--b600);text-decoration:none;white-space:nowrap}
+.vl:hover{color:var(--b700);text-decoration:underline}
+.empty-s{text-align:center;padding:4rem 2rem}
+.empty-s h3{font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--text);margin-bottom:.55rem}
+.empty-s p{font-size:.875rem;color:var(--text3);margin-bottom:1.35rem}
+</style>
+{% endblock %}
+{% block content %}
+<div class="shdr anim">
+  <div><div class="ph">Assessment History</div><div class="ps">Last 60 records — most recent first</div></div>
+  <div style="display:flex;gap:.7rem;flex-wrap:wrap;align-items:center">
+    <a href="/assess" class="btn btn-primary">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Assessment
+    </a>
+    {% if records %}
+    <form method="post" action="/clear" onsubmit="return confirm('Permanently delete all records?');" style="margin:0">
+      <button type="submit" class="btn btn-danger">Clear All</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if records %}
+  {% set nc = records|selectattr('urgency','equalto','Critical')|list|length %}
+  {% set nu = records|selectattr('urgency','equalto','Moderate')|list|length %}
+  {% set nl = (records|selectattr('urgency','equalto','Low')|list + records|selectattr('urgency','equalto','Mild')|list)|length %}
+  <div class="sg anim a1">
+    <div class="st"><div class="sn">{{ records|length }}</div><div class="sl">Total Shown</div></div>
+    <div class="st"><div class="sn" style="color:var(--r600)">{{ nc }}</div><div class="sl">Immediate</div></div>
+    <div class="st"><div class="sn" style="color:var(--o600)">{{ nu }}</div><div class="sl">Urgent</div></div>
+    <div class="st"><div class="sn" style="color:var(--g600)">{{ nl }}</div><div class="sl">Non-Critical</div></div>
+  </div>
+  <div class="card tc anim a2">
+    <div class="ts">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Patient</th><th>Patient ID</th><th>Date &amp; Time</th><th>Clinician</th>
+          <th>Age</th><th>HR</th><th>SBP</th><th>SpO₂</th><th>Temp</th><th>Pain</th>
+          <th>Triage</th><th>Conf.</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td class="tm">{{ r.id }}</td>
+            <td class="tn">{{ r.patient_name }}</td>
+            <td class="tm">{{ r.patient_id or '—' }}</td>
+            <td class="tm" style="font-size:.74rem">{{ r.timestamp }}</td>
+            <td style="font-size:.8rem">{{ r.clinician or '—' }}</td>
+            <td>{{ r.age|int }}</td>
+            <td class="tm">{{ "%.0f"|format(r.heart_rate|float) }}</td>
+            <td class="tm">{{ "%.0f"|format(r.systolic_bp|float) }}</td>
+            <td class="tm">{{ "%.1f"|format(r.oxygen_sat|float) }}%</td>
+            <td class="tm">{{ "%.1f"|format(r.temperature|float) }}</td>
+            <td>{{ r.pain_level|int }}</td>
+            <td><span class="urgency-badge u-{{ r.urgency }}">{{ r.triage_label }}</span></td>
+            <td class="tc2">{{ "%.0f"|format(r.confidence|float) }}%</td>
+            <td><a href="/assessment/{{ r.id }}" class="vl">View →</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="card empty-s anim">
+    <h3>No assessments recorded yet</h3>
+    <p>Run a clinical assessment to see records here.</p>
+    <a href="/assess" class="btn btn-primary">Begin Assessment</a>
+  </div>
+{% endif %}
+{% endblock %}

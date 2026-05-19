@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}TriageNet{% endblock %} — Clinical Decision Support</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── Tokens ─────────────────────────────────────────── */
+    :root{
+      --bg:#f0f4f8; --surface:#fff; --surface2:#f8fafc;
+      --border:#e2e8f0; --border2:#cbd5e1;
+      --b900:#0c1a3a; --b800:#0f2557; --b700:#1d4ed8;
+      --b600:#2563eb; --b500:#3b82f6; --b400:#60a5fa;
+      --b100:#dbeafe; --b50:#eff6ff;
+      --c500:#06b6d4;
+      --g600:#16a34a; --g100:#dcfce7; --g50:#f0fdf4;
+      --a600:#d97706; --a100:#fef3c7;
+      --o600:#ea580c; --o100:#ffedd5;
+      --r700:#b91c1c; --r600:#dc2626; --r100:#fee2e2; --r50:#fef2f2;
+      --s700:#334155; --s600:#475569; --s500:#64748b;
+      --s400:#94a3b8; --s200:#e2e8f0; --s100:#f1f5f9;
+      --text:#0f172a; --text2:#334155; --text3:#64748b;
+      --r:12px; --rl:18px;
+      --sh:0 1px 3px rgba(15,23,42,.06),0 1px 2px rgba(15,23,42,.04);
+      --shm:0 4px 16px rgba(15,23,42,.08);
+      --shl:0 12px 40px rgba(15,23,42,.12);
+      --ease:cubic-bezier(.4,0,.2,1); --dur:.2s;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+    html{scroll-behavior:smooth;font-size:15px}
+    body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);
+         min-height:100vh;display:flex;flex-direction:column;
+         -webkit-font-smoothing:antialiased;line-height:1.6}
+
+    /* ── ECG banner ─────────────────────────────────────── */
+    .ecg-banner{background:var(--b900);height:36px;overflow:hidden;position:relative;display:flex;align-items:center}
+    .ecg-banner svg{position:absolute;left:0;top:0;width:200%;height:100%;animation:ecg 5s linear infinite}
+    .ecg-banner-right{position:relative;z-index:2;margin-left:auto;margin-right:1.5rem;
+                       font-size:.6rem;font-weight:600;text-transform:uppercase;
+                       letter-spacing:.12em;color:rgba(255,255,255,.35);display:flex;align-items:center;gap:6px}
+    .live-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;
+              animation:ldot 2s ease-in-out infinite;flex-shrink:0}
+    @keyframes ldot{0%,100%{box-shadow:0 0 0 0 rgba(74,222,128,.5)}50%{box-shadow:0 0 0 4px rgba(74,222,128,0)}}
+    @keyframes ecg{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+    /* ── Navbar ─────────────────────────────────────────── */
+    .nav{background:rgba(255,255,255,.97);backdrop-filter:blur(20px);
+         border-bottom:1px solid var(--border);padding:0 2rem;
+         display:flex;align-items:center;justify-content:space-between;
+         height:60px;position:sticky;top:0;z-index:100;box-shadow:var(--sh)}
+    .logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+    .logo-mark{width:34px;height:34px;border-radius:9px;
+               background:linear-gradient(135deg,var(--b600),var(--c500));
+               display:flex;align-items:center;justify-content:center;
+               box-shadow:0 2px 8px rgba(37,99,235,.25)}
+    .logo-mark svg{width:17px;height:17px;stroke:white;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+    .logo-name{font-size:1.05rem;font-weight:700;color:var(--text);letter-spacing:-.02em}
+    .logo-tag{font-size:.55rem;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.1em}
+    .nav-links{display:flex;align-items:center;gap:.1rem}
+    .nav-links a{display:flex;align-items:center;gap:5px;text-decoration:none;
+                  color:var(--text2);font-size:.83rem;font-weight:500;
+                  padding:.4rem .85rem;border-radius:8px;transition:all var(--dur) var(--ease)}
+    .nav-links a svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .nav-links a:hover{background:var(--b50);color:var(--b600)}
+    .nav-links a.active{background:var(--b50);color:var(--b600);font-weight:600}
+    .nav-cta{background:var(--b600)!important;color:white!important;
+             box-shadow:0 2px 8px rgba(37,99,235,.25);margin-left:.35rem}
+    .nav-cta:hover{background:var(--b700)!important;transform:translateY(-1px);
+                   box-shadow:0 4px 14px rgba(37,99,235,.35)!important}
+
+    /* ── Page ───────────────────────────────────────────── */
+    .page{flex:1;max-width:1180px;width:100%;margin:0 auto;padding:2.5rem 1.75rem 5rem}
+
+    /* ── Card ───────────────────────────────────────────── */
+    .card{background:var(--surface);border:1px solid var(--border);
+          border-radius:var(--rl);box-shadow:var(--shm)}
+
+    /* ── Buttons ────────────────────────────────────────── */
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:.55rem 1.2rem;
+         border-radius:9px;font-family:inherit;font-size:.875rem;font-weight:500;
+         cursor:pointer;border:none;text-decoration:none;
+         transition:all var(--dur) var(--ease);white-space:nowrap}
+    .btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+    .btn-primary{background:var(--b600);color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.2)}
+    .btn-primary:hover{background:var(--b700);transform:translateY(-1px);box-shadow:0 4px 14px rgba(37,99,235,.35)}
+    .btn-outline{background:transparent;color:var(--b600);border:1.5px solid var(--b600)}
+    .btn-outline:hover{background:var(--b50)}
+    .btn-ghost{background:var(--s100);color:var(--text2);border:1px solid var(--border)}
+    .btn-ghost:hover{background:var(--s200);color:var(--text)}
+    .btn-danger{background:transparent;color:var(--r600);border:1.5px solid var(--r600)}
+    .btn-danger:hover{background:var(--r50)}
+    .btn-lg{padding:.85rem 2rem;font-size:.975rem;border-radius:11px;
+            width:100%;justify-content:center;margin-top:1.5rem;
+            position:relative;overflow:hidden}
+    .btn-lg::after{content:'';position:absolute;inset:0;
+                   background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);
+                   transform:translateX(-100%);transition:transform .5s ease}
+    .btn-lg:hover::after{transform:translateX(100%)}
+
+    /* ── Form ───────────────────────────────────────────── */
+    .form-label{display:block;font-size:.72rem;font-weight:600;text-transform:uppercase;
+                letter-spacing:.07em;color:var(--text3);margin-bottom:.35rem}
+    .form-input,.form-select{width:100%;padding:.62rem .9rem;border:1.5px solid var(--s200);
+                              border-radius:9px;font-family:inherit;font-size:.9rem;color:var(--text);
+                              background:var(--surface);transition:all var(--dur) var(--ease);appearance:none}
+    .form-input:focus,.form-select:focus{outline:none;border-color:var(--b500);
+                                          box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+    .form-hint{font-size:.68rem;color:var(--text3);margin-top:.22rem;font-family:'IBM Plex Mono',monospace}
+    .form-group{display:flex;flex-direction:column;gap:.28rem}
+    .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem}
+    .full{grid-column:1/-1}
+
+    /* Field group box */
+    .fg{border:1px solid var(--border);border-radius:var(--r);
+        padding:1.5rem 1.5rem 1.25rem;position:relative;margin-bottom:1.25rem}
+    .fg-lbl{position:absolute;top:-10px;left:14px;background:var(--surface);
+            padding:0 7px;font-size:.6rem;font-weight:700;text-transform:uppercase;
+            letter-spacing:.1em;color:var(--b600)}
+
+    /* Range slider */
+    .range-wrap{position:relative;padding-top:1.7rem}
+    .r-bubble{position:absolute;top:0;left:50%;transform:translateX(-50%);
+              font-family:'IBM Plex Mono',monospace;font-size:.76rem;font-weight:500;
+              color:var(--b700);background:var(--b50);border:1px solid var(--b100);
+              padding:.08rem .5rem;border-radius:5px;white-space:nowrap;pointer-events:none}
+    input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;
+                       background:var(--s200);border-radius:5px;border:none;outline:none;cursor:pointer}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;
+      border-radius:50%;background:var(--b600);border:3px solid #fff;
+      box-shadow:0 2px 6px rgba(37,99,235,.4);cursor:pointer;
+      transition:transform var(--dur)}
+    input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+
+    /* Vital bar */
+    .vbar{height:3px;background:var(--s100);border-radius:3px;margin-top:5px;overflow:hidden}
+    .vbar-fill{height:100%;border-radius:3px;width:0;transition:width .35s ease,background .35s}
+
+    /* ── Badges ─────────────────────────────────────────── */
+    .urgency-badge{display:inline-flex;align-items:center;gap:4px;padding:.22rem .7rem;
+                   border-radius:5px;font-size:.68rem;font-weight:700;
+                   text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+    .u-Low     {background:var(--g100);color:var(--g600)}
+    .u-Mild    {background:var(--a100);color:var(--a600)}
+    .u-Moderate{background:var(--o100);color:var(--o600)}
+    .u-Critical{background:var(--r100);color:var(--r600)}
+
+    /* ── Section label ──────────────────────────────────── */
+    .sec-lbl{font-size:.63rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;
+             color:var(--text3);display:flex;align-items:center;gap:.65rem;margin-bottom:.9rem}
+    .sec-lbl::after{content:'';flex:1;height:1px;background:var(--border)}
+
+    /* ── Alerts ─────────────────────────────────────────── */
+    .alert-err{background:var(--r50);border-left:4px solid var(--r600);border-radius:8px;
+               padding:.8rem 1rem;font-size:.875rem;color:var(--r700);margin-bottom:1.5rem}
+    .alert-info{background:var(--b50);border-left:4px solid var(--b500);border-radius:8px;
+                padding:.8rem 1rem;font-size:.82rem;color:var(--b700);margin-bottom:1.5rem;line-height:1.7}
+
+    /* ── Flash messages ─────────────────────────────────── */
+    .flash{background:var(--a100);border:1px solid #fde68a;border-radius:8px;
+           padding:.75rem 1rem;font-size:.84rem;color:#78350f;margin-bottom:1.25rem}
+
+    /* ── Animations ─────────────────────────────────────── */
+    @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    .anim  {animation:fadeUp .4s var(--ease) both}
+    .a1{animation-delay:.06s}.a2{animation-delay:.12s}.a3{animation-delay:.18s}
+    .a4{animation-delay:.24s}.a5{animation-delay:.30s}
+
+    /* ── Footer ─────────────────────────────────────────── */
+    .footer{background:var(--b900);color:rgba(255,255,255,.35);text-align:center;
+            padding:1.3rem 2rem;font-size:.72rem;letter-spacing:.02em;line-height:1.9}
+    .footer strong{color:rgba(255,255,255,.65)}
+
+    /* ── Misc ───────────────────────────────────────────── */
+    .divider{height:1px;background:var(--border);margin:1.25rem 0}
+    .mono{font-family:'IBM Plex Mono',monospace}
+
+    @media(max-width:768px){
+      .nav{padding:0 1rem}
+      .logo-tag,.nav-links a span{display:none}
+      .page{padding:1.5rem 1rem 3rem}
+    }
+  </style>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+<div class="ecg-banner">
+  <svg viewBox="0 0 1440 36" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="eg" x1="0%" x2="100%" y1="0%" y2="0%">
+        <stop offset="0%"   stop-color="#60a5fa" stop-opacity="0"/>
+        <stop offset="20%"  stop-color="#60a5fa" stop-opacity=".5"/>
+        <stop offset="50%"  stop-color="#60a5fa" stop-opacity=".9"/>
+        <stop offset="80%"  stop-color="#60a5fa" stop-opacity=".5"/>
+        <stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <polyline fill="none" stroke="url(#eg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+      points="0,18 28,18 38,18 44,3 49,33 54,18 64,18 69,11 74,18 88,18
+              118,18 129,18 134,3 139,33 144,18 154,18 159,11 164,18 178,18
+              208,18 219,18 224,3 229,33 234,18 244,18 249,11 254,18 268,18
+              298,18 309,18 314,3 319,33 324,18 334,18 339,11 344,18 358,18
+              388,18 399,18 404,3 409,33 414,18 424,18 429,11 434,18 448,18
+              478,18 489,18 494,3 499,33 504,18 514,18 519,11 524,18 538,18
+              568,18 579,18 584,3 589,33 594,18 604,18 609,11 614,18 628,18
+              658,18 669,18 674,3 679,33 684,18 694,18 699,11 704,18 720,18"/>
+    <polyline fill="none" stroke="url(#eg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+      transform="translate(720,0)"
+      points="0,18 28,18 38,18 44,3 49,33 54,18 64,18 69,11 74,18 88,18
+              118,18 129,18 134,3 139,33 144,18 154,18 159,11 164,18 178,18
+              208,18 219,18 224,3 229,33 234,18 244,18 249,11 254,18 268,18
+              298,18 309,18 314,3 319,33 324,18 334,18 339,11 344,18 358,18
+              388,18 399,18 404,3 409,33 414,18 424,18 429,11 434,18 448,18
+              478,18 489,18 494,3 499,33 504,18 514,18 519,11 524,18 538,18
+              568,18 579,18 584,3 589,33 594,18 604,18 609,11 614,18 628,18
+              658,18 669,18 674,3 679,33 684,18 694,18 699,11 704,18 720,18"/>
+  </svg>
+  <div class="ecg-banner-right">
+    <span class="live-dot"></span>
+    Neural Network Active
+  </div>
+</div>
+
+<nav class="nav">
+  <a href="/" class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    </div>
+    <div>
+      <div class="logo-name">TriageNet</div>
+      <div class="logo-tag">Medical AI Platform</div>
+    </div>
+  </a>
+  <div class="nav-links">
+    <a href="/dashboard" {% if request.path=='/dashboard' %}class="active"{% endif %}>
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Dashboard</span>
+    </a>
+    <a href="/assess" {% if request.path=='/assess' %}class="active"{% endif %}>
+      <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <span>Assessment</span>
+    </a>
+    <a href="/history" {% if request.path=='/history' %}class="active"{% endif %}>
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>History</span>
+    </a>
+    <a href="/assess" class="nav-cta">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Assessment
+    </a>
+  </div>
+</nav>
+
+<main class="page">
+  {% with msgs = get_flashed_messages() %}
+    {% if msgs %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <strong>TriageNet</strong> — AI-Assisted Clinical Decision Support &nbsp;|&nbsp;
+  Authorised clinical personnel only<br>
+  ⚕ Results do not replace the judgment of a qualified healthcare professional
+</footer>
+</body>
+</html>
